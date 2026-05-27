@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intensivo Gold Pro — Panel de Resultados</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f5;color:#1a1a1a;min-height:100vh}
+.topbar{background:#1a2e52;color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+.topbar-title{font-size:17px;font-weight:600}
+.topbar-right{display:flex;align-items:center;gap:12px}
+.topbar-badge{background:#1D9E75;border-radius:20px;padding:4px 12px;font-size:12px;font-weight:500}
+.status-dot{width:8px;height:8px;border-radius:50%;background:#1D9E75;display:inline-block;margin-right:4px}
+.status-txt{font-size:12px;color:rgba(255,255,255,0.7)}
+.container{max-width:1100px;margin:0 auto;padding:24px 16px}
+.nav{display:flex;gap:4px;background:#fff;border-radius:10px;padding:6px;margin-bottom:20px;border:1px solid #e5e5e5}
+.nav-btn{flex:1;padding:9px;font-size:13px;cursor:pointer;border:none;background:none;color:#666;border-radius:8px;font-weight:400;transition:all 0.15s}
+.nav-btn.active{background:#1a2e52;color:#fff;font-weight:500}
+.section{display:none}.section.active{display:block}
+.card{background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:20px;margin-bottom:16px}
+.card-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+@media(max-width:600px){.grid4{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+.metric{background:#f8f8f8;border-radius:10px;padding:14px;text-align:center}
+.metric-label{font-size:11px;color:#888;margin-bottom:6px;font-weight:500}
+.metric-value{font-size:24px;font-weight:700}
+.metric-value.green{color:#0F6E56}
+.metric-value.blue{color:#185FA5}
+.metric-value.amber{color:#854F0B}
+.metric-value.coral{color:#993C1D}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+@media(max-width:500px){.form-row{grid-template-columns:1fr}}
+.form-field{display:flex;flex-direction:column;gap:5px}
+.form-field label{font-size:12px;color:#555;font-weight:500}
+.form-field input,.form-field select{padding:9px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#fff;color:#1a1a1a;outline:none;transition:border 0.15s}
+.form-field input:focus,.form-field select:focus{border-color:#1D9E75}
+.btn-add{background:#1D9E75;color:#fff;border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:600;cursor:pointer;width:100%;margin-top:6px;transition:background 0.15s}
+.btn-add:hover{background:#0F6E56}
+.btn-add:disabled{background:#aaa;cursor:not-allowed}
+.btn-del{background:none;border:none;color:#c0392b;cursor:pointer;padding:4px 6px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:9px 12px;background:#f5f5f5;color:#666;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;border-bottom:1px solid #e5e5e5}
+td{padding:9px 12px;border-bottom:1px solid #f0f0f0;color:#1a1a1a}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#fafafa}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;background:#E1F5EE;color:#085041}
+.highlight-box{background:#f5f9ff;border-radius:10px;padding:14px;text-align:center}
+.highlight-name{font-size:18px;font-weight:700;color:#1a2e52;margin-bottom:3px}
+.highlight-sub{font-size:12px;color:#888}
+.toast{display:none;background:#1D9E75;color:#fff;border-radius:8px;padding:12px 16px;font-size:13px;margin-bottom:14px;text-align:center;font-weight:500}
+.toast.show{display:block}
+.toast.error{background:#c0392b}
+.empty{text-align:center;padding:2rem;color:#aaa;font-size:13px}
+.loading{text-align:center;padding:1rem;color:#888;font-size:13px}
+.live-badge{background:#E1F5EE;color:#085041;border-radius:20px;padding:2px 8px;font-size:11px;font-weight:600;margin-left:8px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-title">Intensivo Gold Pro <span class="live-badge">EN VIVO</span></div>
+  <div class="topbar-right">
+    <span class="status-dot" id="status-dot"></span>
+    <span class="status-txt" id="status-txt">Conectando...</span>
+    <div class="topbar-badge">06/26</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="nav">
+    <button class="nav-btn active" onclick="switchTab('cargar')">+ Cargar resultado</button>
+    <button class="nav-btn" onclick="switchTab('dashboard')">Dashboard</button>
+    <button class="nav-btn" onclick="switchTab('historial')">Historial</button>
+  </div>
+
+  <div id="sec-cargar" class="section active">
+    <div class="card">
+      <div class="card-title">Registrar nuevo depósito</div>
+      <div id="toast-ok" class="toast">Depósito registrado correctamente</div>
+      <div class="form-row">
+        <div class="form-field"><label>Nombre del lead *</label><input type="text" id="f-nombre" placeholder="Ej: Juan Pérez" /></div>
+        <div class="form-field"><label>País *</label><input type="text" id="f-pais" placeholder="Ej: Venezuela" /></div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Monto del depósito ($) *</label><input type="number" id="f-monto" placeholder="Ej: 500" min="0" /></div>
+        <div class="form-field">
+          <label>Funcionario *</label>
+          <select id="f-funcionario">
+            <option value="">Seleccionar funcionario...</option>
+            <option>Alexander</option><option>Alexis Valera</option><option>Antoni Lopez</option>
+            <option>Carla Carvajal</option><option>Carlos</option><option>Cesar Rocca</option>
+            <option>Cleomarys Bonett</option><option>Daily Rodríguez</option><option>Elizabeth Sanchez</option>
+            <option>Giovanna Febres</option><option>Jorgelis Faria</option><option>Leonardo Cedeño</option>
+            <option>Linette</option><option>Yamila</option><option>Yusmar Salazar</option><option>Roxana Morales</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-field"><label>Fecha del depósito *</label><input type="date" id="f-fecha" /></div>
+        <div class="form-field"><label>Observación (opcional)</label><input type="text" id="f-obs" placeholder="Ej: Primer depósito" /></div>
+      </div>
+      <button class="btn-add" id="btn-registrar" onclick="agregarDeposito()">Registrar depósito</button>
+    </div>
+  </div>
+
+  <div id="sec-dashboard" class="section">
+    <div class="grid4">
+      <div class="metric"><div class="metric-label">Total depósitos</div><div class="metric-value green" id="m-total">—</div></div>
+      <div class="metric"><div class="metric-label">Monto total</div><div class="metric-value blue" id="m-monto">—</div></div>
+      <div class="metric"><div class="metric-label">Promedio por dep.</div><div class="metric-value amber" id="m-avg">—</div></div>
+      <div class="metric"><div class="metric-label">Países activos</div><div class="metric-value coral" id="m-paises">—</div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><div class="card-title">País top</div><div class="highlight-box" id="top-pais"><div class="highlight-name">—</div><div class="highlight-sub">Sin datos aún</div></div></div>
+      <div class="card"><div class="card-title">Funcionario top</div><div class="highlight-box" id="top-func"><div class="highlight-name">—</div><div class="highlight-sub">Sin datos aún</div></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-title">Depósitos por funcionario</div>
+        <div style="position:relative;width:100%;height:320px"><canvas id="chart-func" role="img" aria-label="Depósitos por funcionario">Sin datos.</canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Depósitos por país</div>
+        <div style="position:relative;width:100%;height:320px"><canvas id="chart-pais" role="img" aria-label="Depósitos por país">Sin datos.</canvas></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Ranking de funcionarios</div>
+      <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>Funcionario</th><th>Depósitos</th><th>Monto total</th><th>Promedio</th></tr></thead><tbody id="tbody-ranking"><tr><td colspan="5" class="loading">Cargando...</td></tr></tbody></table></div>
+    </div>
+  </div>
+
+  <div id="sec-historial" class="section">
+    <div class="card">
+      <div class="card-title">Todos los depósitos registrados</div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Fecha</th><th>Lead</th><th>País</th><th>Monto</th><th>Funcionario</th><th>Observación</th><th></th></tr></thead><tbody id="tbody-hist"><tr><td colspan="7" class="loading">Cargando...</td></tr></tbody></table></div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
+import { getFirestore, collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyA061Yz06PI8QEJpantghChGuB3KTd8X7E",
+  authDomain: "intensivo-gold-pro.firebaseapp.com",
+  projectId: "intensivo-gold-pro",
+  storageBucket: "intensivo-gold-pro.firebasestorage.app",
+  messagingSenderId: "130014696095",
+  appId: "1:130014696095:web:ae45861201c72b732148aa",
+  measurementId: "G-5VFBXVT646"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let depositos = [];
+let chartFunc = null, chartPais = null;
+
+document.getElementById('f-fecha').value = new Date().toISOString().split('T')[0];
+
+document.getElementById('status-dot').style.background = '#1D9E75';
+document.getElementById('status-txt').textContent = 'En vivo';
+
+const q = query(collection(db, "depositos"), orderBy("timestamp", "desc"));
+onSnapshot(q, (snapshot) => {
+  depositos = [];
+  snapshot.forEach(d => depositos.push({id: d.id, ...d.data()}));
+  actualizarDashboard();
+  renderHistorial();
+}, (err) => {
+  document.getElementById('status-dot').style.background = '#c0392b';
+  document.getElementById('status-txt').textContent = 'Sin conexión';
+});
+
+window.switchTab = function(t) {
+  ['cargar','dashboard','historial'].forEach((s,i) => {
+    document.querySelectorAll('.nav-btn')[i].classList.toggle('active', s === t);
+    document.getElementById('sec-'+s).classList.toggle('active', s === t);
+  });
+};
+
+window.agregarDeposito = async function() {
+  const nombre = document.getElementById('f-nombre').value.trim();
+  const pais = document.getElementById('f-pais').value.trim();
+  const monto = parseFloat(document.getElementById('f-monto').value) || 0;
+  const func = document.getElementById('f-funcionario').value;
+  const fecha = document.getElementById('f-fecha').value;
+  const obs = document.getElementById('f-obs').value.trim();
+
+  if(!nombre || !pais || !monto || !func || !fecha) { alert('Completa todos los campos obligatorios (*)'); return; }
+
+  const btn = document.getElementById('btn-registrar');
+  btn.disabled = true;
+  btn.textContent = 'Guardando...';
+
+  try {
+    await addDoc(collection(db, "depositos"), {nombre, pais, monto, funcionario: func, fecha, obs, timestamp: serverTimestamp()});
+    document.getElementById('f-nombre').value = '';
+    document.getElementById('f-pais').value = '';
+    document.getElementById('f-monto').value = '';
+    document.getElementById('f-funcionario').value = '';
+    document.getElementById('f-obs').value = '';
+    document.getElementById('f-fecha').value = new Date().toISOString().split('T')[0];
+    const toast = document.getElementById('toast-ok');
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  } catch(e) {
+    alert('Error al guardar: ' + e.message);
+  }
+  btn.disabled = false;
+  btn.textContent = 'Registrar depósito';
+};
+
+window.eliminar = async function(id) {
+  if(!confirm('¿Eliminar este depósito?')) return;
+  await deleteDoc(doc(db, "depositos", id));
+};
+
+function actualizarDashboard() {
+  if(!depositos.length) {
+    ['m-total','m-monto','m-avg','m-paises'].forEach(id => document.getElementById(id).textContent = '0');
+    document.getElementById('top-pais').innerHTML = '<div class="highlight-name">—</div><div class="highlight-sub">Sin datos aún</div>';
+    document.getElementById('top-func').innerHTML = '<div class="highlight-name">—</div><div class="highlight-sub">Sin datos aún</div>';
+    document.getElementById('tbody-ranking').innerHTML = '<tr><td colspan="5" class="empty">Sin datos aún</td></tr>';
+    return;
+  }
+
+  const total = depositos.length;
+  const montoTotal = depositos.reduce((s,d) => s+d.monto, 0);
+  const avg = Math.round(montoTotal / total);
+
+  const paises = {};
+  depositos.forEach(d => {
+    if(!paises[d.pais]) paises[d.pais] = {count:0, monto:0};
+    paises[d.pais].count++; paises[d.pais].monto += d.monto;
+  });
+
+  const funcs = {};
+  depositos.forEach(d => {
+    if(!funcs[d.funcionario]) funcs[d.funcionario] = {count:0, monto:0};
+    funcs[d.funcionario].count++; funcs[d.funcionario].monto += d.monto;
+  });
+
+  document.getElementById('m-total').textContent = total;
+  document.getElementById('m-monto').textContent = '$' + montoTotal.toLocaleString();
+  document.getElementById('m-avg').textContent = '$' + avg.toLocaleString();
+  document.getElementById('m-paises').textContent = Object.keys(paises).length;
+
+  const topPais = Object.entries(paises).sort((a,b) => b[1].count - a[1].count)[0];
+  document.getElementById('top-pais').innerHTML = `<div class="highlight-name">${topPais[0]}</div><div class="highlight-sub">${topPais[1].count} depósitos · $${topPais[1].monto.toLocaleString()}</div>`;
+
+  const topFunc = Object.entries(funcs).sort((a,b) => b[1].count - a[1].count)[0];
+  document.getElementById('top-func').innerHTML = `<div class="highlight-name">${topFunc[0]}</div><div class="highlight-sub">${topFunc[1].count} depósitos · $${topFunc[1].monto.toLocaleString()}</div>`;
+
+  const funcsOrd = Object.entries(funcs).sort((a,b) => b[1].count - a[1].count);
+  document.getElementById('tbody-ranking').innerHTML = funcsOrd.map((f,i) => `
+    <tr>
+      <td style="font-weight:600;color:${i===0?'#854F0B':'#aaa'}">${i===0?'🥇':i+1}</td>
+      <td style="font-weight:${i===0?600:400}">${f[0]}</td>
+      <td><span class="badge">${f[1].count}</span></td>
+      <td style="font-weight:500">$${f[1].monto.toLocaleString()}</td>
+      <td style="color:#888">$${Math.round(f[1].monto/f[1].count).toLocaleString()}</td>
+    </tr>`).join('');
+
+  const blues = ['#1a2e52','#185FA5','#378ADD','#85B7EB','#B5D4F4'];
+  const greens = ['#0F6E56','#1D9E75','#5DCAA5','#9FE1CB','#C8EFE1'];
+
+  if(chartFunc) chartFunc.destroy();
+  chartFunc = new Chart(document.getElementById('chart-func'), {
+    type: 'bar',
+    data: {
+      labels: funcsOrd.map(f => f[0]),
+      datasets: [{label:'Depósitos', data: funcsOrd.map(f => f[1].count), backgroundColor: funcsOrd.map((_,i) => blues[Math.min(i,blues.length-1)]), borderRadius:5}]
+    },
+    options: {indexAxis:'y', responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{ticks:{stepSize:1,color:'#888'},grid:{color:'rgba(0,0,0,0.05)'}}, y:{ticks:{font:{size:11},color:'#555'},grid:{display:false}}}}
+  });
+
+  const paisesOrd = Object.entries(paises).sort((a,b) => b[1].count - a[1].count);
+  if(chartPais) chartPais.destroy();
+  chartPais = new Chart(document.getElementById('chart-pais'), {
+    type: 'doughnut',
+    data: {labels: paisesOrd.map(p => p[0]), datasets:[{data: paisesOrd.map(p => p[1].count), backgroundColor: greens, borderWidth:3, borderColor:'#fff'}]},
+    options: {responsive:true, maintainAspectRatio:false, plugins:{legend:{display:true, position:'bottom', labels:{font:{size:11},padding:14,color:'#555'}}}}
+  });
+}
+
+function renderHistorial() {
+  const tbody = document.getElementById('tbody-hist');
+  if(!depositos.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">Sin registros aún</td></tr>'; return; }
+  tbody.innerHTML = depositos.map(d => `
+    <tr>
+      <td style="color:#888">${d.fecha}</td>
+      <td style="font-weight:500">${d.nombre}</td>
+      <td>${d.pais}</td>
+      <td style="color:#0F6E56;font-weight:600">$${d.monto.toLocaleString()}</td>
+      <td>${d.funcionario}</td>
+      <td style="color:#aaa;font-size:12px">${d.obs||'—'}</td>
+      <td><button class="btn-del" onclick="eliminar('${d.id}')" title="Eliminar">🗑</button></td>
+    </tr>`).join('');
+}
+</script>
+</body>
+</html>
